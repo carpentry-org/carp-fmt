@@ -40,7 +40,8 @@ returns formatted Carp source.")
               bparts (the (Array Doc) [])
               bi 0]
       (while-do (Int.< bi bn)
-        (when (Int.> bi 0) (set! bparts (Array.push-back bparts (space))))
+        (when (Int.> bi 0)
+          (set! bparts (Array.push-back bparts (sep-before %arr bi))))
         (set! bparts (Array.push-back bparts (form-at %arr bi)))
         (if (and (Int.= %step 2)
                  (and (Int.< (Int.inc bi) bn) (not (is-cmt-at? %arr bi))))
@@ -185,6 +186,21 @@ returns formatted Carp source.")
             this-start @(Info.line
               (Located.info (Box.peek (Array.unsafe-nth items i))))]
         (and (Int.> prev-end 0) (Int.> this-start (Int.inc prev-end))))))
+
+  (private trailing-cmt?)
+  (hidden trailing-cmt?)
+  (defn trailing-cmt? [items i]
+    (if (or (Int.<= i 0) (not (is-cmt-at? items i)))
+      false
+      (let [prev-end @(Info.line
+              (Located.end (Box.peek (Array.unsafe-nth items (Int.dec i)))))
+            this-start @(Info.line
+              (Located.info (Box.peek (Array.unsafe-nth items i))))]
+        (and (Int.> prev-end 0) (Int.= this-start prev-end)))))
+
+  (private sep-before)
+  (hidden sep-before)
+  (defn sep-before [items i] (if (trailing-cmt? items i) (text @" ") (space)))
 
   (private contains-comment?)
   (hidden contains-comment?)
@@ -439,7 +455,8 @@ returns formatted Carp source.")
                       (when (blank-before? items i)
                         (set! body-parts (Array.push-back body-parts (text @"
 "))))
-                      (set! body-parts (Array.push-back body-parts (space))))
+                      (set! body-parts
+                            (Array.push-back body-parts (sep-before items i))))
                     (let-do [item-doc (if paired-fields?
                                ; plain deftype/register-type's field array is pair-aware
                                (match-ref (form-of items i)
@@ -469,7 +486,8 @@ returns formatted Carp source.")
                   inner (if has-body?
                     (if hang?
                       (cat head-doc (cat (text @" ") (align body-doc)))
-                      (nest indent-width (cat head-doc (cat (space) body-doc))))
+                      (nest indent-width
+                            (cat head-doc (cat (sep-before items hlc) body-doc))))
                     head-doc)
                   close-doc (if (last-is-cmt? items) (softln) (Doc.DNil))]
               (cat (text @"(")
@@ -496,7 +514,10 @@ forms are separated by a single newline; trailing newline is added.")
                 (let-do [prev (Box.peek (Array.unsafe-nth &forms (Int.dec i)))
                          prev-end @(Info.line (Located.end prev))
                          this-start @(Info.line (Located.info loc))]
-                  (StringBuf.append-char &buf \newline)
+                  (StringBuf.append-char &buf
+                                         (if (trailing-cmt? &forms i)
+                                           \space
+                                           \newline))
                   ; preserve a single blank line if the original
                   ; source had any gap between forms.
                   (when (Int.> this-start (Int.inc prev-end))

@@ -115,8 +115,8 @@ that align under the first key when broken.
  :version "0.6"}
 ```
 
-When a bindings array contains an inline comment, the comment stands
-on its own line between pairs and the pairing of surrounding entries is
+When a bindings array contains a comment on its own line, the comment
+stays between pairs and the pairing of surrounding entries is
 preserved:
 
 ```clojure
@@ -196,6 +196,16 @@ that would have followed move to the body.
   f
   []
   1)
+```
+
+A comment that starts on the line where the previous form ends stays on
+that line, one space after the form:
+
+```clojure
+(def sections
+  [(quantized vocab dim) ; tok_emb
+   (plain dim) ; rms_att
+   (quantized dim dim)]) ; wq
 ```
 
 ## Reader macros

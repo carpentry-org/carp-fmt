@@ -149,6 +149,86 @@ b\")
 " &(fmt! "(; c
   foo)") "a comment where the operator would go doesn't swallow the operand")
 
+  (assert-equal t "(def sections
+  [(quantized vocab dim) ; tok_emb
+   (plain dim) ; rms_att
+   (quantized dim dim)]) ; wq
+" &(fmt! "(def sections
+  [(quantized vocab dim) ; tok_emb
+   (plain dim) ; rms_att
+   (quantized dim dim)]) ; wq") "a trailing comment stays on the line of the form it follows")
+
+  (assert-equal t "(a) ; c
+(b)
+" &(fmt! "(a) ; c
+(b)") "a trailing comment stays after a top-level form")
+
+  (assert-equal t "(do
+  (a) ; c
+  (b))
+" &(fmt! "(do
+  (a) ; c
+  (b))") "a trailing comment stays after a body form")
+
+  (assert-equal t "(foo a ; c
+     b)
+" &(fmt! "(foo a ; c
+     b)") "a trailing comment stays after a hanging argument")
+
+  (assert-equal t "(foo ; c
+  a
+  b)
+" &(fmt! "(foo ; c
+  a b)") "a trailing comment stays on the operator line")
+
+  (assert-equal t "(defn f [x] ; c
+  (g x))
+" &(fmt! "(defn f [x] ; c
+  (g x))") "a trailing comment stays after the last head child")
+
+  (assert-equal t "(let [x 1 ; one
+      y 2]
+  x)
+" &(fmt! "(let [x 1 ; one
+      y 2]
+  x)") "a trailing comment in let bindings keeps the next pair paired")
+
+  (assert-equal t "{:a 1 ; c
+ :b 2}
+" &(fmt! "{:a 1 ; c
+ :b 2}") "a trailing comment in a dict keeps the next pair paired")
+
+  (assert-equal t "(deftype P
+  [a Int ; x
+   b Int])
+" &(fmt! "(deftype P [a Int ; x
+ b Int])") "a trailing comment in deftype fields keeps the next pair paired")
+
+  (assert-equal t "[1 ; one
+ 2 ; two
+]
+" &(fmt! "[1 ; one
+ 2 ; two
+]") "a trailing comment last in an array keeps the closer on the next line")
+
+  (assert-equal t "(match x
+  1
+  2 ; c
+  _
+  3)
+" &(fmt! "(match x
+  1 2 ; c
+  _ 3)") "a trailing comment in a match stays after its result")
+
+  (assert-true t (let [once (fmt! "(foo ; c
+  a b)
+(deftype P [a Int ; x
+ b Int])
+(match x
+  1 2 ; c
+  _ 3) ; d")
+                       twice (fmt! &once)] (= &once &twice)) "output with trailing comments reparses and is idempotent")
+
   (assert-equal t "&x
 " &(fmt! "&x") "ref reader macro")
   (assert-equal t "~x
