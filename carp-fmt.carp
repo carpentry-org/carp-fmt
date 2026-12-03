@@ -345,9 +345,9 @@ returns formatted Carp source.")
               (and (not (deftype-sum-type? items))
                    (not (defmodule-multi-body? items))))))
 
-  ; the reader stores a string or char literal's decoded value, which cannot
-  ; tell a written `\n` or `\U0001f600` from the raw character, so a literal is
-  ; emitted as written.
+  ; the reader stores a literal's decoded value, which cannot tell a written
+  ; `\n`, `\U0001f600` or `0xFF` from another spelling of the same value, so a
+  ; literal is emitted as written.
   ; synthesized nodes have no span and fall back to `Form.str`.
   (private literal-text)
   (hidden literal-text)
@@ -356,7 +356,7 @@ returns formatted Carp source.")
           to @(Info.pos (Located.end l))]
       (if (and (Int.< from to)
                (let [c (String.char-at src from)]
-                 (or (Char.= c \") (Char.= c \\))))
+                 (or (Char.= c \") (Char.= c \\) (Char.= c \-) (Char.num? c))))
         (String.byte-slice src from to)
         (Form.str (Located.form l)))))
 
@@ -364,6 +364,11 @@ returns formatted Carp source.")
     (match-ref (Located.form l)
       (Form.Str _) (text (literal-text src l))
       (Form.Chr _) (text (literal-text src l))
+      (Form.Itg _) (text (literal-text src l))
+      (Form.Byt _) (text (literal-text src l))
+      (Form.Lng _) (text (literal-text src l))
+      (Form.Flt _) (text (literal-text src l))
+      (Form.Dbl _) (text (literal-text src l))
       (Form.Lst items)
         (match (reader-macro-of items)
           (Maybe.Just prefix)

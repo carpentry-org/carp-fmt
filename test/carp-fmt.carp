@@ -263,6 +263,26 @@ b\"") "literal newline inside string stays literal")
   (assert-equal t "\\u00e9
 " &(fmt! "\\u00e9") "a \\u char escape stays an escape")
 
+  ; numeric literals are emitted as written.
+  (assert-equal t "(def uart-dr 0x20201000)
+" &(fmt! "(def uart-dr 0x20201000)") "hex integer literal stays hex")
+  (assert-equal t "(def mask 0xFF)
+" &(fmt! "(def mask 0xFF)") "hex digits keep their case")
+  (assert-equal t "(def one 1.0f)
+" &(fmt! "(def one 1.0f)") "float literal keeps its fraction")
+  (assert-equal t "-0x10
+" &(fmt! "-0x10") "negative hex literal stays hex")
+  (assert-equal t "1e10
+" &(fmt! "1e10") "exponent stays an exponent")
+  (assert-equal t "1.50
+" &(fmt! "1.50") "trailing zero of a double stays")
+  (assert-equal t "10l
+" &(fmt! "10l") "long literal keeps its suffix")
+  (assert-equal t "7b
+" &(fmt! "7b") "byte literal keeps its suffix")
+  (assert-equal t "(Int.bit-and (Int.bit-shift-right x 8) 0xFF)
+" &(fmt! "(Int.bit-and (Int.bit-shift-right x 8) 0xFF)") "hex literal nested in a call stays hex")
+
   ; dict: key/value pairs stay together when the dict spans multiple
   ; lines, like let bindings and deftype fields.
   (assert-equal t "{'value l
