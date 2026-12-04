@@ -91,6 +91,18 @@ doesn't, the pattern goes on its own line and the result is indented.
     (other-branch))
 ```
 
+A comment after a result stays on its pair's line. A comment after a pattern
+puts the result on the next line, indented. A comment on its own line in the
+body, or one before the matched value, puts every body item on its own line.
+
+```clojure
+(match x
+  1 "one" ; the common case
+  2 ; rare
+    "two"
+  _ "many")
+```
+
 ## Pair-aware arrays
 
 Three constructs in Carp use arrays whose elements semantically pair:
@@ -126,6 +138,19 @@ preserved:
          body @""]
   body)
 ```
+
+A comment between a key and its value puts the value on the next line,
+indented past the key:
+
+```clojure
+(let [width ; in columns
+        (term-width)
+      height 24]
+  body)
+```
+
+A blank line between pairs is kept; one between a key and its value is
+dropped.
 
 ## Bracketed forms
 
