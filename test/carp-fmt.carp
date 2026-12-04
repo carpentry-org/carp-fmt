@@ -278,8 +278,12 @@ b\"") "literal newline inside string stays literal")
 " &(fmt! "1.50") "trailing zero of a double stays")
   (assert-equal t "10l
 " &(fmt! "10l") "long literal keeps its suffix")
+  (assert-equal t "0xFFl
+" &(fmt! "0xFFl") "hex long literal stays hex")
   (assert-equal t "7b
 " &(fmt! "7b") "byte literal keeps its suffix")
+  (assert-equal t "-7b
+" &(fmt! "-7b") "negative byte literal stays as written")
   (assert-equal t "(Int.bit-and (Int.bit-shift-right x 8) 0xFF)
 " &(fmt! "(Int.bit-and (Int.bit-shift-right x 8) 0xFF)") "hex literal nested in a call stays hex")
 
