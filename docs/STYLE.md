@@ -225,17 +225,13 @@ are rendered back as their reader macro:
 
 ## Values
 
-`Double` values are emitted as plain decimal. The
-formatter walks increasing fractional precisions (`%g` first, then
-`%.17g`, then `%.Pf` for P up to 330) and picks the shortest
-representation that round-trips to the same `Double`. A trailing `.0`
-is appended when the rendered value otherwise has no decimal point,
-so it parses as `Double` and not `Int`.
+Numeric literals (`Int`, `Byte`, `Long`, `Float`, `Double`) are emitted
+as written: `0xFF`, `1.0f`, `1e10` and `1.50` keep their spelling, so
+formatting never changes a literal's base, suffix, exponent or value.
 
-`String` literals preserve their content byte-for-byte. CRLF
-(`\r` followed by `\n`) is emitted as the escape pair `\r\n`.
-Standalone `\n` is left as a raw newline so multi-line doc strings
-stay legible.
+`String` literals are emitted as written, byte for byte: escapes such
+as `\n` stay escapes, and a raw newline or CR LF inside a string stays
+raw.
 
 ## Whitespace
 
