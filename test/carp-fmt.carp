@@ -212,10 +212,8 @@ b\")
 ]") "a trailing comment last in an array keeps the closer on the next line")
 
   (assert-equal t "(match x
-  1
-  2 ; c
-  _
-  3)
+  1 2 ; c
+  _ 3)
 " &(fmt! "(match x
   1 2 ; c
   _ 3)") "a trailing comment in a match stays after its result")
@@ -228,6 +226,128 @@ b\")
   1 2 ; c
   _ 3) ; d")
                        twice (fmt! &once)] (= &once &twice)) "output with trailing comments reparses and is idempotent")
+
+  (assert-equal t "(cond
+  a 1 ; one
+  b 2
+  3)
+" &(fmt! "(cond
+  a 1 ; one
+  b 2
+  3)") "a trailing comment after a cond result keeps the pairs")
+  (assert-equal t "(match x
+  1 ; pat
+    2
+  _ 3)
+" &(fmt! "(match x
+  1 ; pat
+  2
+  _ 3)") "a trailing comment after a pattern puts its result on the next line")
+  (assert-equal t "(match x ; c
+  1 2
+  _ 3)
+" &(fmt! "(match x ; c
+  1 2
+  _ 3)") "a trailing comment after the matched value keeps the pairs")
+  (assert-equal t "(cond
+  a 1
+  b ; c
+)
+" &(fmt! "(cond
+  a 1
+  b ; c
+)") "a trailing comment after a lone last cond item keeps the pairs")
+  (assert-equal t "(match x
+  ; own line
+  1
+  2)
+" &(fmt! "(match x
+  ; own line
+  1 2)") "an own-line comment in a match body turns the pairs off")
+  (assert-equal t "(match ; c
+  x
+  1
+  2)
+" &(fmt! "(match ; c
+  x
+  1 2)") "a comment before the matched value turns the pairs off")
+
+  (assert-equal t "(let [x ; c
+        1
+      y 2]
+  x)
+" &(fmt! "(let [x ; c
+      1
+      y 2]
+  x)") "a trailing comment after a let key keeps the later pairs")
+  (assert-equal t "(let [x
+        ; c
+        1
+      y 2]
+  x)
+" &(fmt! "(let [x
+      ; c
+      1
+      y 2]
+  x)") "an own-line comment between a let key and its value keeps the later pairs")
+  (assert-equal t "(let [x ; a
+        ; b
+        1
+      y 2]
+  x)
+" &(fmt! "(let [x ; a
+      ; b
+      1
+      y 2]
+  x)") "two comments between a let key and its value keep the later pairs")
+  (assert-equal t "{:a ; c
+   1
+ :b 2}
+" &(fmt! "{:a ; c
+ 1 :b 2}") "a comment between a dict key and its value keeps the later pairs")
+
+  (assert-equal t "(def a
+  [1
+
+   2])
+" &(fmt! "(def a [1
+
+  2])") "a blank line between array items is kept")
+  (assert-equal t "(let [x 1
+
+      y 2]
+  x)
+" &(fmt! "(let [x 1
+
+
+      y 2]
+  x)") "blank lines between let pairs collapse to one")
+  (assert-equal t "(defn g []
+  (let [x 1
+
+        y 2]
+    (some-long-function-name-here with many arguments that do not fit at all)))
+" &(fmt! "(defn g []
+  (let [x 1
+
+        y 2]
+    (some-long-function-name-here with many arguments that do not fit at all)))") "a blank line in a bracket does not pull a long form onto one line")
+  (assert-equal t "{:a 1}
+" &(fmt! "{:a
+
+ 1}") "a blank line between a dict key and its value is dropped")
+  (assert-true t (let [once (fmt! "(def a [1
+
+  2])
+(let [x ; c
+      1
+      y 2]
+  x)
+(cond
+  a 1 ; one
+  b ; two
+  2)")
+                       twice (fmt! &once)] (= &once &twice)) "output with blank lines and comments in pairs reparses and is idempotent")
 
   (assert-equal t "&x
 " &(fmt! "&x") "ref reader macro")
