@@ -41,9 +41,10 @@ returns formatted Carp source.")
               bi 0]
       (while-do (Int.< bi bn)
         (when-do (Int.> bi 0)
+          ; the empty comment keeps the forms around the bracket from going flat
           (when (blank-before? %arr bi)
-            (set! bparts (Array.push-back bparts (text @"
-"))))
+            (set! bparts (Array.push-back bparts (cat (Doc.DCmt @"") (text @"
+")))))
           (set! bparts (Array.push-back bparts (sep-before %arr bi))))
         (set! bparts (Array.push-back bparts (form-at %arr bi)))
         (let-do [bj bn

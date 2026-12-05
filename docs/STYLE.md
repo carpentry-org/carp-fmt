@@ -149,8 +149,16 @@ indented past the key:
   body)
 ```
 
-A blank line between pairs is kept; one between a key and its value is
-dropped.
+A blank line between pairs is kept, and a `let` body then goes on its own line:
+
+```clojure
+(let [width 80
+
+      height 24]
+  (* width height))
+```
+
+A blank line between a key and its value is dropped.
 
 ## Bracketed forms
 
@@ -189,7 +197,8 @@ short bindings stay compact regardless of how the source was written:
 There are four exceptions. `carp-fmt` keeps the form multi-line when:
 
 - it contains an inline comment, at any depth,
-- it has a blank line between siblings,
+- it has a blank line between siblings, or, at any depth, between the
+  items of an array or dict,
 - it's a `deftype` with two or more `Lst` variant items (a sum type), or
 - it's a `defmodule` with two or more body forms.
 

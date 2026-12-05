@@ -290,26 +290,48 @@ b\")
       1
       y 2]
   x)") "an own-line comment between a let key and its value keeps the later pairs")
+  (assert-equal t "(let [x ; a
+        ; b
+        1
+      y 2]
+  x)
+" &(fmt! "(let [x ; a
+      ; b
+      1
+      y 2]
+  x)") "two comments between a let key and its value keep the later pairs")
   (assert-equal t "{:a ; c
    1
  :b 2}
 " &(fmt! "{:a ; c
  1 :b 2}") "a comment between a dict key and its value keeps the later pairs")
 
-  (assert-equal t "(def a [1
+  (assert-equal t "(def a
+  [1
 
-        2])
+   2])
 " &(fmt! "(def a [1
 
   2])") "a blank line between array items is kept")
   (assert-equal t "(let [x 1
 
-      y 2] x)
+      y 2]
+  x)
 " &(fmt! "(let [x 1
 
 
       y 2]
   x)") "blank lines between let pairs collapse to one")
+  (assert-equal t "(defn g []
+  (let [x 1
+
+        y 2]
+    (some-long-function-name-here with many arguments that do not fit at all)))
+" &(fmt! "(defn g []
+  (let [x 1
+
+        y 2]
+    (some-long-function-name-here with many arguments that do not fit at all)))") "a blank line in a bracket does not pull a long form onto one line")
   (assert-equal t "{:a 1}
 " &(fmt! "{:a
 
