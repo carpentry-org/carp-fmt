@@ -40,15 +40,31 @@ returns formatted Carp source.")
               bparts (the (Array Doc) [])
               bi 0]
       (while-do (Int.< bi bn)
-        (when (Int.> bi 0)
+        (when-do (Int.> bi 0)
+          ; the empty comment keeps the forms around the bracket from going flat
+          (when (blank-before? %arr bi)
+            (set! bparts (Array.push-back bparts (cat (Doc.DCmt @"") (text @"
+")))))
           (set! bparts (Array.push-back bparts (sep-before %arr bi))))
         (set! bparts (Array.push-back bparts (form-at %arr bi)))
-        (if (and (Int.= %step 2)
-                 (and (Int.< (Int.inc bi) bn) (not (is-cmt-at? %arr bi))))
-          (do
-            (set! bparts (Array.push-back bparts (text @" ")))
-            (set! bparts (Array.push-back bparts (form-at %arr (Int.inc bi))))
-            (set! bi (Int.+ bi 2)))
+        (let-do [bj bn
+                 bval (the (Array Doc) [])]
+          (unless (or (Int.= %step 1) (is-cmt-at? %arr bi))
+            (set! bj (next-non-cmt %arr (Int.inc bi))))
+          (when-do (Int.< bj bn)
+            (for [bk (Int.inc bi) bj]
+              (set! bval
+                    (Array.push-back
+                      (Array.push-back bval (sep-before %arr bk))
+                      (form-at %arr bk))))
+            (set! bparts
+                  (Array.push-back bparts
+                                   (if (Int.= bj (Int.inc bi))
+                                     (cat (text @" ") (form-at %arr bj))
+                                     (nest indent-width
+                                           (cat (concat-docs bval)
+                                                (cat (space) (form-at %arr bj)))))))
+            (set! bi bj))
           (set! bi (Int.inc bi))))
       (cat (text %open)
            (cat
@@ -176,6 +192,14 @@ returns formatted Carp source.")
   (hidden is-cmt-at?)
   (defn is-cmt-at? [arr i] (match-ref (form-of arr i) (Form.Cmt _) true _ false))
 
+  (private next-non-cmt)
+  (hidden next-non-cmt)
+  (defn next-non-cmt [arr i]
+    (let-do [j i]
+      (while-do (and (Int.< j (Array.length arr)) (is-cmt-at? arr j))
+        (set! j (Int.inc j)))
+      j))
+
   (private blank-before?)
   (hidden blank-before?)
   (defn blank-before? [items i]
@@ -210,6 +234,17 @@ returns formatted Carp source.")
       (for [i 0 n]
         (match-ref (form-of items i) (Form.Cmt _) (set! found true) _ ()))
       found))
+
+  (private body-cmts-trailing?)
+  (hidden body-cmts-trailing?)
+  (defn body-cmts-trailing? [items hlc]
+    (let-do [n (Array.length items)
+             ok true]
+      (for [i 0 n]
+        (when (and (is-cmt-at? items i)
+                   (or (Int.< i hlc) (not (trailing-cmt? items i))))
+          (set! ok false)))
+      ok))
 
   (private contains-blank-line?)
   (hidden contains-blank-line?)
@@ -409,7 +444,7 @@ returns formatted Carp source.")
                   (set! hlc (Int.min k n))
                   (set! paired
                         (and (paired-body? items)
-                             (not (contains-comment? items)))))
+                             (body-cmts-trailing? items hlc))))
               _ ())
             (let-do [binding? (binding-form? items)]
               (for [i 0 hlc]
@@ -439,19 +474,27 @@ returns formatted Carp source.")
                     (when (blank-before? items i)
                       (set! body-parts (Array.push-back body-parts (text @"
 "))))
-                    (set! body-parts (Array.push-back body-parts (space))))
-                  (let [pattern-doc (form-at items i)]
-                    (if (Int.< (Int.inc i) n)
-                      (let [result-doc (form-at items (Int.inc i))]
-                        (set! body-parts
-                              (Array.push-back body-parts
-                                               (group true
-                                                      (cat pattern-doc
-                                                           (nest indent-width
-                                                                 (cat (space)
-                                                                      result-doc)))))))
-                      (set! body-parts (Array.push-back body-parts pattern-doc))))
-                  (set! i (Int.+ i 2))))
+                    (set! body-parts
+                          (Array.push-back body-parts (sep-before items i))))
+                  (if (is-cmt-at? items i)
+                    (do
+                      (set! body-parts
+                            (Array.push-back body-parts (form-at items i)))
+                      (set! i (Int.inc i)))
+                    (let-do [j (Int.inc i)
+                             pdoc (form-at items i)]
+                      (when-do (and (Int.< j n) (is-cmt-at? items j))
+                        (set! pdoc
+                              (cat pdoc (cat (text @" ") (form-at items j))))
+                        (set! j (Int.inc j)))
+                      (when (Int.< j n)
+                        (set! pdoc
+                              (group true
+                                     (cat pdoc
+                                          (nest indent-width
+                                                (cat (space) (form-at items j)))))))
+                      (set! body-parts (Array.push-back body-parts pdoc))
+                      (set! i (Int.inc j))))))
               (let-do [paired-fields? (or (head-name-eq? items "deftype")
                                           (head-name-eq? items "register-type"))]
                 (for [i hlc n]
