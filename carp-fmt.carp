@@ -1,4 +1,4 @@
-(load "git@github.com:carpentry-org/carp-reader@0.5.1")
+(load "git@github.com:carpentry-org/carp-reader@0.5.2")
 (load "git@github.com:carpentry-org/strbuf@0.3.0")
 
 (deftype Doc
