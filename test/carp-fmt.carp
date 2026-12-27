@@ -7,6 +7,24 @@
 (defn fmt! [src]
   (match (Fmt.format-source src) (Result.Success s) s (Result.Error _) @""))
 
+(defn sh [command] (= 0 (System.system command)))
+
+(defn linux? [] (sh "test -c /dev/full"))
+
+(defn text-in [path]
+  (match (IO.read-file path) (Result.Success s) s (Result.Error _) @"none"))
+
+; the result, the text of the file and the text of its backup
+(defn replace! [name]
+  (let [path (String.append "write-fixture/" name)
+        res (match (Fmt.replace-text &path "7" "new")
+          (Result.Success _) @"written"
+          (Result.Error e) e)]
+    (fmt "%s | %s | %s"
+         &res
+         &(text-in &path)
+         &(text-in &(String.append &path ".carp-fmt-backup")))))
+
 (deftest t
   (assert-equal t "42
 " &(fmt! "42") "integer atom round-trips")
@@ -540,4 +558,56 @@ b\"") "literal newline inside string stays literal")
 " &(fmt! "(defmodule M
   (defn a [] 1)
 
-  (defn b [] 2))") "blank line between defmodule members preserved"))
+  (defn b [] 2))") "blank line between defmodule members preserved")
+
+  (assert-true t
+    (sh
+      "rm -rf write-fixture && mkdir write-fixture && cd write-fixture && printf 7 > plain && printf 7 > taken && printf mine > taken.carp-fmt-backup && ln -s no/x dangling && ln -s /dev/full full && ln -s /proc/self/coredump_filter filter")
+    "the files to write are there")
+  (assert-equal t
+    "written | new | none"
+    &(replace! "plain")
+    "a write leaves the new text and no backup")
+  (assert-equal t
+    "written | new | none"
+    &(replace! "missing")
+    "a missing file is created")
+  (assert-equal t
+    "cannot create backup write-fixture/taken.carp-fmt-backup: File exists | 7 | mine"
+    &(replace! "taken")
+    "an existing backup is refused, and both files stay")
+  (assert-equal t
+    "cannot create backup write-fixture/no/x.carp-fmt-backup: No such file or directory | none | none"
+    &(replace! "no/x")
+    "a path in a missing directory is an error")
+  (assert-equal t
+    "No such file or directory | none | none"
+    &(replace! "dangling")
+    "a file that can't be opened leaves no backup")
+
+  ; Linux only: /dev/full fails every write, coredump_filter takes only numbers
+  (if (linux?)
+    (assert-equal t
+      "Invalid argument |  | none"
+      &(replace! "filter")
+      "a failed write is an error and leaves no backup")
+    @t)
+  (assert-true t
+    (or (not (linux?)) (sh "grep -q 00000007 write-fixture/filter"))
+    "the old text is written back after a failed write")
+  (assert-error t
+                &(Fmt.replace-text "write-fixture/filter"
+                                   "7"
+                                   &(String.allocate 9000 \x))
+                "a failed write of a long text is an error")
+  (if (linux?)
+    (assert-equal t
+      "No space left on device; the old text is in write-fixture/full.carp-fmt-backup |  | 7"
+      &(replace! "full")
+      "the backup stays if the old text can't be written back")
+    @t)
+  (assert-true t
+    (or (not (linux?))
+        (sh "ls -l write-fixture/full.carp-fmt-backup | grep -q ^-rw-------"))
+    "only the owner can read the backup")
+  (assert-true t (sh "rm -rf write-fixture") "the files are gone"))
