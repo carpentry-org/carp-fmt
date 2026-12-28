@@ -29,8 +29,10 @@ options:
 Default: format each FILE and print to stdout.
 ```
 
-If `--write` fails, `FILE` keeps its old text. If it is killed or can’t put the
-old text back, you’ll find that text in `FILE.carp-fmt-backup`.
+If `--write` fails, `FILE` keeps its old text. If it can’t put the old text back,
+you’ll find that text in `FILE.carp-fmt-backup`. That file also stays if `--write`
+is killed. Compare the two before you copy it back: after an early kill, `FILE` is
+still whole and the backup isn’t.
 
 <hr/>
 
