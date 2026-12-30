@@ -546,6 +546,46 @@ returns formatted Carp source.")
       (Form.Cmt s) (Doc.DCmt (fmt ";%s" s))
       _ (text (Form.str (Located.form l)))))
 
+  (private umask)
+  (hidden umask)
+  (register umask (Fn [Int] Int) "umask")
+
+  ; IO.write-file misses an error that only shows when the file is closed
+  (private write-and-close)
+  (hidden write-and-close)
+  (defn write-and-close [f text]
+    (let [n (String.length text)
+          whole (= n (IO.Raw.fwrite text 1 n f))
+          closed (= 0 (IO.Raw.fclose f))]
+      (if (and whole closed)
+        (Result.Success true)
+        (Result.Error (System.error-text)))))
+
+  (hidden replace-text)
+  (defn replace-text [path old new]
+    (let-do [backup (String.append path ".carp-fmt-backup")
+             mask (umask 0x3F) ; 077, only the owner can read the backup
+             file (IO.open-file &backup "wbx")]
+      (ignore (umask mask))
+      (match file
+        (Result.Error e)
+          (Result.Error (fmt "cannot create backup %s: %s" &backup &e))
+        (Result.Success b)
+          (match (Result.and-then (write-and-close b old)
+                                  &(fn [_] (IO.open-file path "wb")))
+            (Result.Error e) (do (IO.Raw.unlink! &backup) (Result.Error e))
+            (Result.Success f)
+              (let [res (write-and-close f new)]
+                (if (or (Result.success? &res)
+                        (Result.success?
+                          &(Result.and-then (IO.open-file path "wb")
+                                            &(fn [f] (write-and-close f old)))))
+                  (do (IO.Raw.unlink! &backup) res)
+                  (Result.Error
+                    (fmt "%s; the old text is in %s"
+                         &(Result.unsafe-from-error res)
+                         &backup))))))))
+
   (doc format-source "parses `src` via `Reader.parse` and returns
 the formatted text, or a `ParseErr` if parsing fails. Top-level
 forms are separated by a single newline; trailing newline is added.")

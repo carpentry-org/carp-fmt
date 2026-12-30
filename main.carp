@@ -22,8 +22,8 @@
 
 (private write-or-error!)
 (hidden write-or-error!)
-(defn write-or-error! [path content]
-  (match (IO.write-file &content path)
+(defn write-or-error! [path old new]
+  (match (Fmt.replace-text path old new)
     (Result.Error e)
       (do (IO.errorln &(fmt "%s: cannot write file: %s" path &e)) false)
     (Result.Success _) true))
@@ -47,7 +47,7 @@
       (match (format-or-error! path &src)
         (Maybe.Nothing) 1
         (Maybe.Just formatted)
-          (cond (= &src &formatted) 0 (write-or-error! path formatted) 0 1))))
+          (cond (= &src &formatted) 0 (write-or-error! path &src &formatted) 0 1))))
 
 (private handle-check!)
 (hidden handle-check!)
